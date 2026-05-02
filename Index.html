@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Mia — Física del Amor</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;1,300;1,500&family=Cinzel:wght@400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --gold: #e8c878;
+  --gold2: #c8a050;
+  --rose: #e8788a;
+  --bg: #050410;
+  --card: rgba(255,255,255,0.04);
+  --border: rgba(232,200,120,0.2);
+}
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  font-family: 'Cormorant Garamond', serif;
+  color: #e8e0d0;
+  overflow-x: hidden;
+}
+canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+
+.screen {
+  display: none;
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+.screen.active { display: flex; }
+
+/* ── SCREEN 0: PORTADA ── */
+.title-name {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(3rem, 10vw, 6rem);
+  font-weight: 600;
+  color: transparent;
+  background: linear-gradient(135deg, #f8e8c8, #e8c878, #f0d898, #c8a050);
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 40px rgba(232,200,120,0.5));
+  animation: fadeUp 1.8s ease forwards;
+  opacity: 0; transform: translateY(30px);
+}
+.subtitle {
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  font-style: italic;
+  color: #b8a888;
+  margin-top: 0.8rem;
+  animation: fadeUp 1.8s ease forwards 0.6s;
+  opacity: 0; transform: translateY(20px);
+}
+.start-btn {
+  margin-top: 3rem;
+  padding: 1rem 2.5rem;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.3s;
+  animation: fadeUp 1.8s ease forwards 1.2s;
+  opacity: 0;
+}
+.start-btn:hover { background: rgba(232,200,120,0.1); letter-spacing: 0.3em; }
+
+/* ── SCREEN 1: PROBLEMA ── */
+.card {
+  background: var(--card);
+  border: 0.5px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem 1.8rem;
+  max-width: 580px;
+  width: 100%;
+  backdrop-filter: blur(10px);
+}
+.card-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--gold2);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+}
+.problem-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.1rem, 4vw, 1.6rem);
+  color: var(--gold);
+  margin-bottom: 1.2rem;
+  line-height: 1.5;
+}
+
+/* diagrama SVG */
+.diagram { margin: 1.5rem auto; max-width: 340px; }
+
+.data-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 1.2rem 0;
+}
+.data-item {
+  background: rgba(232,200,120,0.06);
+  border: 0.5px solid rgba(232,200,120,0.15);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.78rem;
+  color: #d4c090;
+  text-align: left;
+}
+.data-item span { color: var(--gold); font-weight: 700; }
+
+.question {
+  font-size: 1.1rem;
+  font-style: italic;
+  color: #c8b888;
+  margin: 1.2rem 0 1.5rem;
+  line-height: 1.8;
+}
+
+/* opciones múltiples */
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  padding: 0.85rem 1.2rem;
+  border: 0.5px solid rgba(232,200,120,0.2);
+  border-radius: 10px;
+  background: transparent;
+  color: #d4c8a8;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: all 0.25s;
+  text-align: left;
+}
+.opt:hover { border-color: var(--gold); background: rgba(232,200,120,0.08); color: var(--gold); }
+.opt.wrong { border-color: var(--rose); background: rgba(232,120,138,0.1); color: var(--rose); animation: shake 0.4s ease; }
+.opt.correct { border-color: #78e8a8; background: rgba(120,232,168,0.1); color: #78e8a8; }
+
+/* ── SCREEN 2: SOLUCIÓN ── */
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+  margin-bottom: 1.2rem;
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: all 0.5s ease;
+}
+.step-row.show { opacity: 1; transform: translateX(0); }
+.step-num {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--gold2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--gold2);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.step-content { flex: 1; }
+.step-label { font-size: 0.75rem; font-family: 'Space Mono', monospace; color: var(--gold2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.1em; }
+.step-formula {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.82rem;
+  color: #d4c090;
+  background: rgba(232,200,120,0.06);
+  border-radius: 8px;
+  padding: 8px 12px;
+  line-height: 1.9;
+}
+.step-formula b { color: var(--gold); }
+.metaphor {
+  font-style: italic;
+  font-size: 1rem;
+  color: #c8a8b8;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+/* ── SCREEN 3: FINAL ── */
+.final-title {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.8rem, 6vw, 3.2rem);
+  color: var(--gold);
+  filter: drop-shadow(0 0 30px rgba(232,200,120,0.4));
+  margin-bottom: 0.5rem;
+}
+.final-poem {
+  font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+  font-style: italic;
+  color: #d4c0b0;
+  line-height: 2.2;
+  max-width: 480px;
+  margin: 1.5rem auto;
+}
+.hearts-row { font-size: 2rem; letter-spacing: 0.3em; margin: 1.5rem 0; }
+.floating-heart {
+  display: inline-block;
+  animation: floatHeart 3s ease-in-out infinite;
+}
+.floating-heart:nth-child(2) { animation-delay: 0.5s; font-size: 1.4rem; }
+.floating-heart:nth-child(3) { animation-delay: 1s; font-size: 2.4rem; }
+.floating-heart:nth-child(4) { animation-delay: 1.5s; font-size: 1.6rem; }
+.floating-heart:nth-child(5) { animation-delay: 0.8s; font-size: 1.2rem; }
+
+.result-badge {
+  display: inline-block;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 0.6rem 1.5rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  margin: 0.5rem 0.3rem;
+}
+
+/* ── BOTONES NAVEGACIÓN ── */
+.nav-btn {
+  margin-top: 1.8rem;
+  padding: 0.9rem 2.2rem;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+.nav-btn:hover { background: rgba(232,200,120,0.1); }
+
+.hint { font-size: 0.85rem; font-style: italic; color: #907868; margin-top: 0.5rem; }
+
+/* ── ANIMACIONES ── */
+@keyframes fadeUp { to { opacity:1; transform:translateY(0); } }
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}
+}
+@keyframes floatHeart {
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-12px) scale(1.1)}
+}
+@keyframes popIn {
+  0%{transform:scale(0.5);opacity:0} 70%{transform:scale(1.1)} 100%{transform:scale(1);opacity:1}
+}
+.pop { animation: popIn 0.6s ease forwards; }
+</style>
+</head>
+<body>
+
+<canvas id="sky"></canvas>
+
+<!-- PANTALLA 0: PORTADA -->
+<div class="screen active" id="s0">
+  <div class="title-name">Para Mia</div>
+  <div class="subtitle">un pequeño examen de física... y de amor</div>
+  <button class="start-btn" onclick="go(1)">COMENZAR →</button>
+</div>
+
+<!-- PANTALLA 1: PROBLEMA -->
+<div class="screen" id="s1">
+  <div class="card">
+    <div class="card-label">Problema · Física · Segunda Ley de Newton</div>
+    <div class="problem-title">La tensión entre dos bloques<br><span style="color:#c8a888;font-size:0.75em;font-family:'Cormorant Garamond',serif;font-style:italic">(y entre nosotros)</span></div>
+
+    <!-- Diagrama SVG -->
+    <div class="diagram">
+      <svg viewBox="0 0 340 160" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <!-- rampa -->
+        <polygon points="20,140 280,140 280,60" fill="none" stroke="rgba(232,200,120,0.3)" stroke-width="1.5"/>
+        <line x1="20" y1="140" x2="280" y2="140" stroke="rgba(232,200,120,0.2)" stroke-width="1"/>
+        <!-- ángulo -->
+        <text x="52" y="134" fill="#a08848" font-size="11" font-family="Space Mono">37°</text>
+        <!-- bloque 1 -->
+        <rect x="155" y="72" width="38" height="28" rx="3" fill="rgba(100,140,220,0.25)" stroke="#6890e0" stroke-width="1.2"/>
+        <text x="174" y="91" fill="#8ab0f0" font-size="12" font-family="Space Mono" text-anchor="middle">m₁</text>
+        <text x="174" y="66" fill="#6890e0" font-size="9" font-family="Space Mono" text-anchor="middle">0.8 kg</text>
+        <!-- bloque 2 -->
+        <rect x="225" y="103" width="38" height="28" rx="3" fill="rgba(220,100,140,0.25)" stroke="#e0688a" stroke-width="1.2"/>
+        <text x="244" y="122" fill="#f090a8" font-size="12" font-family="Space Mono" text-anchor="middle">m₂</text>
+        <text x="244" y="98" fill="#e0688a" font-size="9" font-family="Space Mono" text-anchor="middle">0.25 kg</text>
+        <!-- cuerda / tensión -->
+        <line x1="193" y1="84" x2="225" y2="105" stroke="rgba(232,200,120,0.8)" stroke-width="1.5" stroke-dasharray="4,2"/>
+        <text x="208" y="87" fill="#e8c878" font-size="10" font-family="Space Mono" text-anchor="middle">T=?</text>
+        <!-- μ labels -->
+        <text x="138" y="72" fill="#a08848" font-size="9" font-family="Space Mono">μ₁=0.3</text>
+        <text x="215" y="102" fill="#a08848" font-size="9" font-family="Space Mono">μ₂=0.2</text>
+        <!-- g flecha -->
+        <line x1="310" y1="70" x2="310" y2="110" stroke="#9080c0" stroke-width="1.5" marker-end="url(#arr)"/>
+        <text x="316" y="95" fill="#9080c0" font-size="9" font-family="Space Mono">g</text>
+        <defs>
+          <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="#9080c0"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="data-grid">
+      <div class="data-item">m₁ = <span>0.8 kg</span></div>
+      <div class="data-item">m₂ = <span>0.25 kg</span></div>
+      <div class="data-item">μ₁ = <span>0.3</span></div>
+      <div class="data-item">μ₂ = <span>0.2</span></div>
+      <div class="data-item">θ = <span>37°</span></div>
+      <div class="data-item">g = <span>9.81 m/s²</span></div>
+    </div>
+
+    <div class="question">¿Cuál es la aceleración del sistema<br>y la tensión de la cuerda?</div>
+
+    <div id="opts" class="options">
+      <button class="opt" onclick="answer(this, false)">a) &nbsp; a = 1.2 m/s² &nbsp;|&nbsp; T = 0.85 N</button>
+      <button class="opt" onclick="answer(this, true)">b) &nbsp; a = 3.74 m/s² &nbsp;|&nbsp; T = 0.15 N ✓</button>
+      <button class="opt" onclick="answer(this, false)">c) &nbsp; a = 5.0 m/s² &nbsp;|&nbsp; T = 2.50 N</button>
+      <button class="opt" onclick="answer(this, false)">d) &nbsp; a = 9.81 m/s² &nbsp;|&nbsp; T = 0.00 N</button>
+    </div>
+    <div class="hint" id="hint">👆 Elige la que creas correcta, Mia</div>
+  </div>
+</div>
+
+<!-- PANTALLA 2: SOLUCIÓN -->
+<div class="screen" id="s2">
+  <div class="card" style="max-width:600px;">
+    <div class="card-label">Solución paso a paso</div>
+    <div class="problem-title" style="font-size:1.2rem;margin-bottom:1.5rem;">
+      Así se resuelve — y así funciona lo nuestro
+    </div>
+
+    <div id="steps">
+      <div class="step-row" id="st1">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-label">Pesos</div>
+          <div class="step-formula">P₁ = 0.8 × 9.81 = <b>7.848 N</b><br>P₂ = 0.25 × 9.81 = <b>2.453 N</b></div>
+          <div class="metaphor">Cada uno carga su propio peso. Como en una relación.</div>
+        </div>
+      </div>
+      <div class="step-row" id="st2">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-label">Normales y rozamiento</div>
+          <div class="step-formula">N₁ = 7.848·cos37° = 6.267 N → f₁ = 0.3×6.267 = <b>1.880 N</b><br>N₂ = 2.453·cos37° = 1.959 N → f₂ = 0.2×1.959 = <b>0.392 N</b></div>
+          <div class="metaphor">El rozamiento no es malo. Es lo que evita que salgamos volando.</div>
+        </div>
+      </div>
+      <div class="step-row" id="st3">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-label">Segunda Ley de Newton — ΣF = ma</div>
+          <div class="step-formula">Bloque 1: P₁sin37° + T − f₁ = m₁·a<br>Bloque 2: P₂sin37° − T − f₂ = m₂·a<br><br>Suma → 3.927 = 1.05a → <b>a = 3.74 m/s²</b></div>
+          <div class="metaphor">La T se cancela cuando sumas los dos. Exacto como nosotros: los problemas se cancelan juntos.</div>
+        </div>
+      </div>
+      <div class="step-row" id="st4">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-label">Tensión</div>
+          <div class="step-formula">T = 1.084 − 0.25×3.74 = <b>0.149 N ≈ 0.15 N</b></div>
+          <div class="metaphor">La tensión existe. Pequeña. Pero real. Y es lo que nos mantiene unidos en la rampa.</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="nav-btn" onclick="go(3)" style="margin-top:2rem;">Ver resultado final →</button>
+  </div>
+</div>
+
+<!-- PANTALLA 3: FINAL -->
+<div class="screen" id="s3">
+  <div class="hearts-row">
+    <span class="floating-heart">♡</span>
+    <span class="floating-heart">♥</span>
+    <span class="floating-heart">♡</span>
+    <span class="floating-heart">♥</span>
+    <span class="floating-heart">♡</span>
+  </div>
+
+  <div class="final-title">Amy Mia</div>
+
+  <div style="margin-top:1rem;">
+    <div class="result-badge">a = 3.74 m/s²</div>
+    <div class="result-badge">T = 0.15 N</div>
+  </div>
+
+  <div class="final-poem">
+    Hay tensión entre dos bloques<br>
+    porque una cuerda los conecta.<br><br>
+    Hay tensión entre tú y yo<br>
+    <span style="color:var(--rose)">porque algo más fuerte que Newton</span><br>
+    nos jala el uno al otro.
+  </div>
+
+  <div class="hearts-row" style="font-size:1.5rem;letter-spacing:0.5em;">
+    ♥ &nbsp; ♡ &nbsp; ♥
+  </div>
+
+  <div style="font-family:'Space Mono',monospace;font-size:0.65rem;color:#806858;letter-spacing:0.2em;margin-top:2rem;">
+    LEY DE NEWTON #4: &nbsp;tú y yo
+  </div>
+</div>
+
+<script>
+/* ── canvas estrellas ── */
+const cv = document.getElementById('sky');
+const cx = cv.getContext('2d');
+function resize(){ cv.width=innerWidth; cv.height=innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+const stars = Array.from({length:200}, ()=>({
+  x:Math.random(), y:Math.random(),
+  r:Math.random()*1.3+0.3,
+  phase:Math.random()*Math.PI*2,
+  sp:Math.random()*0.003+0.001
+}));
+const motes = Array.from({length:22}, ()=>({
+  x:Math.random()*innerWidth, y:Math.random()*innerHeight,
+  vy:-(Math.random()*0.35+0.1), vx:(Math.random()-0.5)*0.2,
+  r:Math.random()*2+1,
+  c:Math.random()>0.5?'232,200,120':'232,120,140',
+  ph:Math.random()*Math.PI*2
+}));
+let t=0;
+function draw(){
+  t+=0.016;
+  cx.clearRect(0,0,cv.width,cv.height);
+  const g=cx.createRadialGradient(cv.width*.5,cv.height*.3,0,cv.width*.5,cv.height*.6,cv.height);
+  g.addColorStop(0,'#0c0820'); g.addColorStop(1,'#020208');
+  cx.fillStyle=g; cx.fillRect(0,0,cv.width,cv.height);
+  stars.forEach(s=>{
+    const a=0.2+0.8*(0.5+0.5*Math.sin(t*s.sp*60+s.phase));
+    cx.beginPath(); cx.arc(s.x*cv.width,s.y*cv.height,s.r,0,Math.PI*2);
+    cx.fillStyle=`rgba(255,248,230,${a})`; cx.fill();
+  });
+  motes.forEach(p=>{
+    p.y+=p.vy; p.x+=p.vx;
+    if(p.y<-10){p.y=cv.height+10;p.x=Math.random()*cv.width;}
+    const a=(0.3+0.3*Math.sin(t+p.ph));
+    cx.beginPath(); cx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    cx.fillStyle=`rgba(${p.c},${a})`; cx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* ── navegación ── */
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s'+n).classList.add('active');
+  if(n===2) revealSteps();
+  if(n===3) popHearts();
+}
+
+/* ── respuesta ── */
+let answered = false;
+function answer(btn, correct){
+  if(answered) return;
+  answered = true;
+  if(correct){
+    btn.classList.add('correct');
+    btn.textContent = '✓  ¡Correcto! a = 3.74 m/s²  |  T = 0.15 N';
+    document.getElementById('hint').textContent = '😏 Ya sabías. O tuviste suerte. En cualquier caso...';
+    setTimeout(()=>go(2), 1800);
+  } else {
+    btn.classList.add('wrong');
+    document.getElementById('hint').textContent = '😅 Ehhh… casi. Intenta otra vez.';
+    setTimeout(()=>{ btn.classList.remove('wrong'); answered=false; }, 800);
+    answered = false;
+  }
+}
+
+/* ── reveal pasos ── */
+function revealSteps(){
+  ['st1','st2','st3','st4'].forEach((id,i)=>{
+    setTimeout(()=>document.getElementById(id).classList.add('show'), i*600+300);
+  });
+}
+
+/* ── corazones pop ── */
+function popHearts(){
+  document.querySelectorAll('.floating-heart').forEach((h,i)=>{
+    h.style.opacity=0;
+    setTimeout(()=>{ h.style.opacity=1; h.classList.add('pop'); }, i*150);
+  });
+}
+</script>
+</body>
+</html>
